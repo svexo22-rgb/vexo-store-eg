@@ -1,1 +1,553 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEXO Store Egypt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0b0d;
+      --surface: #141418;
+      --surface-2: #1d1d24;
+      --text: #f5f5f7;
+      --muted: #9e9eab;
+      --accent: #e5c158;
+      --border: rgba(255,255,255,0.12);
+      --ok: #38d399;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Cairo', sans-serif;
+      line-height: 1.5;
+    }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Inter', sans-serif; }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 5%;
+      background: rgba(11,11,13,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; letter-spacing: 2px; font-size: 1.15rem; }
+    .brand span { color: var(--accent); }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); padding: 9px 14px; border-radius: 10px;
+      cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary {
+      background: var(--accent); color: #0b0b0d; border: none; font-weight: 700;
+    }
+    .hero {
+      padding: 40px 5% 18px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px;
+    }
+    .hero h1 { font-size: clamp(1.7rem, 4vw, 2.7rem); }
+    .hero p { color: var(--muted); margin-top: 6px; }
+    .warranty-banner {
+      margin: 0 5% 18px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(229,193,88,0.1);
+      border: 1px solid rgba(229,193,88,0.35);
+      color: var(--accent);
+      font-size: 0.92rem;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px; padding: 10px 5% 56px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+      transition: transform .2s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .card img { width: 100%; height: 280px; object-fit: cover; display: block; background: var(--surface-2); }
+    .card-body { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .price { color: var(--accent); font-weight: 700; }
+
+    /* Modal & Drawer */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 60;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; width: 100%; max-width: 780px; max-height: 92vh;
+      overflow-y: auto; padding: 22px; position: relative;
+    }
+    .close-btn {
+      float: right; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); width: 34px; height: 34px;
+      border-radius: 50%; cursor: pointer; font-size: 1rem;
+    }
+    html[dir="rtl"] .close-btn { float: left; }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; clear: both; padding-top: 10px; }
+    @media (max-width: 700px) { .modal-grid { grid-template-columns: 1fr; } }
+    .preview-img { width: 100%; height: 320px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+    .label { font-size: 0.85rem; color: var(--muted); margin: 14px 0 8px; display: block; }
+    .swatches, .sizes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch {
+      width: 34px; height: 34px; border-radius: 8px; cursor: pointer;
+      border: 2px solid transparent; outline: 1px solid var(--border);
+    }
+    .swatch.active { border-color: var(--accent); transform: scale(1.08); }
+    .size-btn {
+      padding: 7px 13px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    }
+    .size-btn.active { background: var(--accent); color: #0b0b0d; font-weight: 700; border-color: var(--accent); }
+    .qty-box {
+      display: inline-flex; align-items: center; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; background: var(--surface-2);
+    }
+    .qty-box button {
+      width: 36px; height: 36px; border: none; background: transparent;
+      color: var(--text); cursor: pointer; font-size: 1.1rem;
+    }
+    .qty-box span { min-width: 38px; text-align: center; font-weight: 700; }
+    .full-btn { width: 100%; margin-top: 16px; padding: 12px; font-weight: 700; }
+
+    .drawer {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; justify-content: flex-end; z-index: 70;
+    }
+    .drawer.open { display: flex; }
+    .drawer-panel {
+      width: min(450px, 100%); background: var(--surface); height: 100%;
+      padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .cart-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; justify-content: space-between; gap: 10px; background: var(--surface-2);
+    }
+    .summary-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 0.95rem; }
+    .summary-total { font-size: 1.15rem; font-weight: 700; color: var(--accent); border-top: 1px solid var(--border); padding-top: 10px; }
+    .field { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); margin-bottom: 10px; }
+    .promo-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .promo-row .field { margin-bottom: 0; }
+    .msg-ok { color: var(--ok); font-size: 0.88rem; margin-bottom: 8px; }
+    .msg-err { color: var(--danger); font-size: 0.88rem; margin-bottom: 8px; }
+    .order-box {
+      border: 1px solid rgba(56,211,153,0.45); background: rgba(56,211,153,0.08);
+      border-radius: 14px; padding: 16px; margin-top: 10px;
+    }
+    footer {
+      border-top: 1px solid var(--border); padding: 26px 5%;
+      color: var(--muted); font-size: 0.92rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">VEXO <span>STORE</span></div>
+    <div class="nav-actions">
+      <button class="btn" id="langBtn" onclick="toggleLang()">العربية</button>
+      <button class="btn" onclick="openCart()">
+        <span id="cartLabel">Cart</span> (<span id="cartCount">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1 id="heroTitle">VEXO Streetwear Egypt</h1>
+      <p id="heroSub">Click any product to choose color, size, and quantity.</p>
+    </div>
+  </section>
+
+  <div class="warranty-banner" id="warrantyBanner">
+    1-Year Warranty: Instant replacement if the print is damaged or the hoodie pills.
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <!-- Product Modal -->
+  <div class="backdrop" id="productModal" onclick="if(event.target===this)closeProductModal()">
+    <div class="modal">
+      <button class="close-btn" onclick="closeProductModal()">✕</button>
+      <div class="modal-grid">
+        <img id="modalImg" class="preview-img" alt="Product" />
+        <div>
+          <h2 id="modalTitle"></h2>
+          <div class="price" id="modalPrice" style="margin-top:6px;font-size:1.25rem;"></div>
+
+          <span class="label" id="colorLabel">Color</span>
+          <div class="swatches" id="colorSwatches"></div>
+
+          <span class="label" id="sizeLabel">Size</span>
+          <div class="sizes" id="sizeOptions"></div>
+
+          <span class="label" id="qtyLabel">Quantity</span>
+          <div class="qty-box">
+            <button onclick="changeModalQty(-1)">-</button>
+            <span id="modalQty">1</span>
+            <button onclick="changeModalQty(1)">+</button>
+          </div>
+
+          <button class="btn btn-primary full-btn" id="addToCartBtn" onclick="addConfiguredToCart()">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart & Checkout Drawer -->
+  <div class="drawer" id="cartDrawer" onclick="if(event.target===this)closeCart()">
+    <div class="drawer-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="drawerTitle">Your Order</h2>
+        <button class="close-btn" onclick="closeCart()">✕</button>
+      </div>
+
+      <div id="cartList"></div>
+
+      <div id="summaryBox">
+        <div class="summary-row"><span id="subLabel">Subtotal</span><span id="subVal">0 EGP</span></div>
+        <div class="summary-row"><span id="shipLabel">Shipping</span><span id="shipVal">0 EGP</span></div>
+        <div class="summary-row"><span id="discLabel">Discount</span><span id="discVal">0 EGP</span></div>
+        <div class="summary-row summary-total"><span id="totalLabel">Total</span><span id="totalVal">0 EGP</span></div>
+        <button class="btn btn-primary full-btn" id="payBtn" onclick="showCheckoutForm()">Pay / Checkout</button>
+      </div>
+
+      <form id="checkoutForm" style="display:none;" onsubmit="submitOrder(event)">
+        <h3 id="checkoutTitle" style="margin-bottom:10px;">Delivery Details</h3>
+        <input class="field" id="custName" required placeholder="Full Name" />
+        <select class="field" id="custGov" onchange="renderSummary()">
+          <option value="Cairo">Cairo (60 EGP)</option>
+          <option value="Giza">Giza (60 EGP)</option>
+          <option value="Alexandria">Alexandria (100 EGP)</option>
+          <option value="Mansoura">Mansoura (100 EGP)</option>
+          <option value="Other">Other Governorates (100 EGP)</option>
+        </select>
+        <input class="field" id="custAddress" required placeholder="Street & Building Address" />
+        <input class="field" id="custPhone" required placeholder="Phone Number" />
+        <input class="field" id="custLandmark" required placeholder="Nearby Landmark" />
+
+        <div class="promo-row">
+          <input class="field" id="promoInput" placeholder="Promo code (FIRST20)" />
+          <button type="button" class="btn" id="applyPromoBtn" onclick="applyPromo()">Apply</button>
+        </div>
+        <div id="promoMsg"></div>
+
+        <button type="submit" class="btn btn-primary full-btn" id="placeOrderBtn">Place Order</button>
+      </form>
+
+      <div id="orderConfirmation"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div id="footerWarranty">1-Year Warranty: Instant replacement for print defects or pilling.</div>
+    <div>Complaints & Inquiries: <strong style="color:var(--text);">01061260225</strong></div>
+  </footer>
+
+  <script>
+    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbx-F0pgoh5AKqDxxolhnJllO2IK1xoca9S7_2bHPKkDyijCApMbwAOBIcQXeKz2L9vS/exec";
+
+    const PRODUCTS = [
+      {
+        id: "hoodie",
+        nameEn: "VEXO Heavy Hoodie",
+        nameAr: "هودي فيكسو تقيل",
+        price: 600,
+        sizes: ["S", "M", "L", "XL", "XXL"],
+        colors: [
+          { nameEn: "Black", nameAr: "أسود", hex: "#18181b", img: "https://placehold.co/600x750/18181b/e5c158?text=Hoodie+Black" },
+          { nameEn: "Charcoal", nameAr: "رمادي غامق", hex: "#3f3f46", img: "https://placehold.co/600x750/3f3f46/f5f5f7?text=Hoodie+Charcoal" },
+          { nameEn: "Sand", nameAr: "رملي", hex: "#c2b280", img: "https://placehold.co/600x750/c2b280/0b0b0d?text=Hoodie+Sand" },
+          { nameEn: "Burgundy", nameAr: "عنابي", hex: "#6b1d2f", img: "https://placehold.co/600x750/6b1d2f/f5f5f7?text=Hoodie+Burgundy" }
+        ]
+      },
+      {
+        id: "tee",
+        nameEn: "VEXO Oversized Tee",
+        nameAr: "تيشيرت أوفرسايز فيكسو",
+        price: 450,
+        sizes: ["S", "M", "L", "XL"],
+        colors: [
+          { nameEn: "Black", nameAr: "أسود", hex: "#18181b", img: "https://placehold.co/600x750/18181b/e5c158?text=Tee+Black" },
+          { nameEn: "Off-White", nameAr: "أوف وايت", hex: "#e5e5e5", img: "https://placehold.co/600x750/e5e5e5/0b0b0d?text=Tee+Off-White" }
+        ]
+      }
+    ];
+
+    const FIRST_ORDER_KEY = "vexo_first_order_used";
+    let lang = "en";
+    let cart = [];
+    let currentProduct = null;
+    let selectedColorIdx = 0;
+    let selectedSize = "L";
+    let modalQty = 1;
+    let promoDiscountRate = 0;
+
+    function isAr() { return lang === "ar"; }
+
+    function toggleLang() {
+      lang = isAr() ? "en" : "ar";
+      renderAll();
+    }
+
+    function renderAll() {
+      const ar = isAr();
+      document.documentElement.lang = lang;
+      document.documentElement.dir = ar ? "rtl" : "ltr";
+
+      document.getElementById("langBtn").textContent = ar ? "English" : "العربية";
+      document.getElementById("cartLabel").textContent = ar ? "السلة" : "Cart";
+      document.getElementById("heroTitle").textContent = ar ? "متجر فيكسو ستريت وير مصر" : "VEXO Streetwear Egypt";
+      document.getElementById("heroSub").textContent = ar ? "اضغط على أي منتج لاختيار اللون والمقاس والكمية." : "Click any product to choose color, size, and quantity.";
+      document.getElementById("warrantyBanner").textContent = ar
+        ? "ضمان سنة: استبدال فوري لو الطباعة حصل فيها حاجة أو الهودي عمل وبرة."
+        : "1-Year Warranty: Instant replacement if the print is damaged or the hoodie pills.";
+      document.getElementById("footerWarranty").textContent = ar
+        ? "ضمان سنة: استبدال فوري لعيوب الطباعة أو الوبرة."
+        : "1-Year Warranty: Instant replacement for print defects or pilling.";
+
+      document.getElementById("colorLabel").textContent = ar ? "اللون" : "Color";
+      document.getElementById("sizeLabel").textContent = ar ? "المقاس" : "Size";
+      document.getElementById("qtyLabel").textContent = ar ? "الكمية" : "Quantity";
+      document.getElementById("addToCartBtn").textContent = ar ? "إضافة إلى السلة" : "Add to Cart";
+
+      document.getElementById("drawerTitle").textContent = ar ? "طلبك" : "Your Order";
+      document.getElementById("subLabel").textContent = ar ? "قيمة المنتجات" : "Subtotal";
+      document.getElementById("shipLabel").textContent = ar ? "مصاريف الشحن" : "Shipping";
+      document.getElementById("discLabel").textContent = ar ? "الخصم" : "Discount";
+      document.getElementById("totalLabel").textContent = ar ? "الإجمالي" : "Total";
+      document.getElementById("payBtn").textContent = ar ? "ادفع" : "Pay / Checkout";
+      document.getElementById("checkoutTitle").textContent = ar ? "بيانات التوصيل" : "Delivery Details";
+      document.getElementById("custName").placeholder = ar ? "الاسم بالكامل" : "Full Name";
+      document.getElementById("custAddress").placeholder = ar ? "العنوان بالتفصيل" : "Street & Building Address";
+      document.getElementById("custPhone").placeholder = ar ? "رقم الهاتف" : "Phone Number";
+      document.getElementById("custLandmark").placeholder = ar ? "علامة مميزة قريبة من البيت" : "Nearby Landmark";
+      document.getElementById("promoInput").placeholder = ar ? "برومو كود (FIRST20)" : "Promo code (FIRST20)";
+      document.getElementById("applyPromoBtn").textContent = ar ? "تطبيق" : "Apply";
+      document.getElementById("placeOrderBtn").textContent = ar ? "تأكيد الطلب" : "Place Order";
+
+      const govSelect = document.getElementById("custGov");
+      govSelect.options[0].text = ar ? "القاهرة (60 ج.م)" : "Cairo (60 EGP)";
+      govSelect.options[1].text = ar ? "الجيزة (60 ج.م)" : "Giza (60 EGP)";
+      govSelect.options[2].text = ar ? "الإسكندرية (100 ج.م)" : "Alexandria (100 EGP)";
+      govSelect.options[3].text = ar ? "المنصورة (100 ج.م)" : "Mansoura (100 EGP)";
+      govSelect.options[4].text = ar ? "باقي المحافظات (100 ج.م)" : "Other Governorates (100 EGP)";
+
+      document.getElementById("grid").innerHTML = PRODUCTS.map(p => `
+        <article class="card" onclick="openProductModal('${p.id}')">
+          <img src="${p.colors[0].img}" alt="${ar ? p.nameAr : p.nameEn}" />
+          <div class="card-body">
+            <div>${ar ? p.nameAr : p.nameEn}</div>
+            <div class="price">${p.price} EGP</div>
+          </div>
+        </article>
+      `).join("");
+
+      if (currentProduct) renderProductModal();
+      renderCart();
+    }
+
+    function openProductModal(id) {
+      currentProduct = PRODUCTS.find(p => p.id === id);
+      selectedColorIdx = 0;
+      selectedSize = currentProduct.sizes.includes("L") ? "L" : currentProduct.sizes[0];
+      modalQty = 1;
+      renderProductModal();
+      document.getElementById("productModal").classList.add("open");
+    }
+
+    function closeProductModal() {
+      document.getElementById("productModal").classList.remove("open");
+    }
+
+    function renderProductModal() {
+      const ar = isAr();
+      const color = currentProduct.colors[selectedColorIdx];
+      document.getElementById("modalTitle").textContent = ar ? currentProduct.nameAr : currentProduct.nameEn;
+      document.getElementById("modalPrice").textContent = `${currentProduct.price} EGP`;
+      document.getElementById("modalImg").src = color.img;
+      document.getElementById("modalQty").textContent = modalQty;
+
+      document.getElementById("colorSwatches").innerHTML = currentProduct.colors.map((c, idx) => `
+        <button type="button" class="swatch ${idx === selectedColorIdx ? "active" : ""}"
+          style="background:${c.hex}" title="${ar ? c.nameAr : c.nameEn}"
+          onclick="selectedColorIdx=${idx};renderProductModal();"></button>
+      `).join("");
+
+      document.getElementById("sizeOptions").innerHTML = currentProduct.sizes.map(s => `
+        <button type="button" class="size-btn ${s === selectedSize ? "active" : ""}"
+          onclick="selectedSize='${s}';renderProductModal();">${s}</button>
+      `).join("");
+    }
+
+    function changeModalQty(delta) {
+      modalQty = Math.max(1, modalQty + delta);
+      document.getElementById("modalQty").textContent = modalQty;
+    }
+
+    function addConfiguredToCart() {
+      const color = currentProduct.colors[selectedColorIdx];
+      const key = `${currentProduct.id}-${color.nameEn}-${selectedSize}`;
+      const existing = cart.find(i => i.key === key);
+      if (existing) existing.qty += modalQty;
+      else {
+        cart.push({
+          key,
+          id: currentProduct.id,
+          nameEn: currentProduct.nameEn,
+          nameAr: currentProduct.nameAr,
+          colorEn: color.nameEn,
+          colorAr: color.nameAr,
+          size: selectedSize,
+          price: currentProduct.price,
+          qty: modalQty
+        });
+      }
+      closeProductModal();
+      renderCart();
+      openCart();
+    }
+
+    function openCart() {
+      document.getElementById("cartDrawer").classList.add("open");
+      renderCart();
+    }
+
+    function closeCart() {
+      document.getElementById("cartDrawer").classList.remove("open");
+    }
+
+    function removeItem(key) {
+      cart = cart.filter(i => i.key !== key);
+      renderCart();
+    }
+
+    function getShippingCost() {
+      if (!cart.length) return 0;
+      const gov = document.getElementById("custGov").value;
+      return (gov === "Cairo" || gov === "Giza") ? 60 : 100;
+    }
+
+    function renderCart() {
+      const ar = isAr();
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartCount").textContent = count;
+
+      document.getElementById("cartList").innerHTML = cart.length ? cart.map(item => `
+        <div class="cart-item">
+          <div>
+            <strong>${ar ? item.nameAr : item.nameEn}</strong>
+            <div style="font-size:0.84rem;color:var(--muted);">
+              ${ar ? item.colorAr : item.colorEn} | ${item.size} | ×${item.qty}
+            </div>
+            <div class="price">${item.price * item.qty} EGP</div>
+          </div>
+          <button class="btn" onclick="removeItem('${item.key}')">✕</button>
+        </div>
+      `).join("") : `<p style="color:var(--muted);">${ar ? "السلة فارغة" : "Your cart is empty."}</p>`;
+
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const shipping = getShippingCost();
+      const discount = Math.round(subtotal * promoDiscountRate);
+      const total = Math.max(0, subtotal - discount) + shipping;
+
+      document.getElementById("subVal").textContent = `${subtotal} EGP`;
+      document.getElementById("shipVal").textContent = `${shipping} EGP`;
+      document.getElementById("discVal").textContent = `-${discount} EGP`;
+      document.getElementById("totalVal").textContent = `${total} EGP`;
+    }
+
+    function showCheckoutForm() {
+      if (!cart.length) return;
+      document.getElementById("checkoutForm").style.display = "block";
+      document.getElementById("orderConfirmation").innerHTML = "";
+    }
+
+    function applyPromo() {
+      const ar = isAr();
+      const code = document.getElementById("promoInput").value.trim().toUpperCase();
+      const msgEl = document.getElementById("promoMsg");
+
+      if (localStorage.getItem(FIRST_ORDER_KEY) === "1") {
+        promoDiscountRate = 0;
+        msgEl.className = "msg-err";
+        msgEl.textContent = ar ? "هذا الكود لأول طلب فقط." : "This promo code is for first-time orders only.";
+        renderSummary();
+        return;
+      }
+
+      if (code === "FIRST20" || code === "FIRSTORDER20") {
+        promoDiscountRate = 0.20;
+        msgEl.className = "msg-ok";
+        msgEl.textContent = ar ? "تم تطبيق خصم 20% لأول طلب." : "20% first-order discount applied.";
+      } else {
+        promoDiscountRate = 0;
+        msgEl.className = "msg-err";
+        msgEl.textContent = ar ? "كود غير صحيح." : "Invalid promo code.";
+      }
+      renderSummary();
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      if (!cart.length) return;
+      const ar = isAr();
+      const orderId = "VX-" + Math.floor(100000 + Math.random() * 900000);
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const gov = document.getElementById("custGov").value;
+      const address = document.getElementById("custAddress").value.trim();
+      const landmark = document.getElementById("custLandmark").value.trim();
+
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const shipping = getShippingCost();
+      const discount = Math.round(subtotal * promoDiscountRate);
+      const total = Math.max(0, subtotal - discount) + shipping;
+      const items = cart.map(i => `${i.nameEn} (${i.colorEn}, ${i.size}) x${i.qty}`).join(" | ");
+
+      try {
+        await fetch(ORDER_WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, name, phone, gov, address, landmark, items, subtotal, shipping, total })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+
+      if (promoDiscountRate > 0) localStorage.setItem(FIRST_ORDER_KEY, "1");
+      cart = [];
+      promoDiscountRate = 0;
+      document.getElementById("checkoutForm").reset();
+      document.getElementById("checkoutForm").style.display = "none";
+      document.getElementById("promoMsg").textContent = "";
+      renderCart();
+
+      document.getElementById("orderConfirmation").innerHTML = `
+        <div class="order-box">
+          <strong>${ar ? "تم تسجيل طلبك بنجاح!" : "Order Placed Successfully!"}</strong>
+          <div style="margin-top:6px;">${ar ? "رقم الطلب:" : "Order ID:"} <strong>${orderId}</strong></div>
+          <div>${ar ? "العميل:" : "Customer:"} ${name} (${gov})</div>
+          <div>${ar ? "الإجمالي:" : "Total:"} ${total} EGP</div>
+        </div>
+      `;
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
 
