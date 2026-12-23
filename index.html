@@ -42,6 +42,7 @@
       color: var(--text); padding: 9px 14px; border-radius: 10px;
       cursor: pointer; font-size: 0.9rem;
     }
+    .btn.active { border-color: var(--accent); color: var(--accent); }
     .btn-primary {
       background: var(--accent); color: #0b0b0d; border: none; font-weight: 700;
     }
@@ -71,8 +72,15 @@
     }
     .card:hover { transform: translateY(-4px); border-color: var(--accent); }
     .card img { width: 100%; height: 280px; object-fit: cover; display: block; background: var(--surface-2); }
-    .card-body { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .price { color: var(--accent); font-weight: 700; }
+    .card-body { padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .price { color: var(--accent); font-weight: 700; white-space: nowrap; }
+    .old-price {
+      color: var(--muted);
+      text-decoration: line-through;
+      margin-inline-end: 6px;
+      font-weight: 500;
+      font-size: 0.88em;
+    }
 
     /* Modal & Drawer */
     .backdrop {
@@ -95,6 +103,7 @@
     .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; clear: both; padding-top: 10px; }
     @media (max-width: 700px) { .modal-grid { grid-template-columns: 1fr; } }
     .preview-img { width: 100%; height: 320px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+    .view-toggle { display: flex; gap: 8px; margin-top: 10px; }
     .label { font-size: 0.85rem; color: var(--muted); margin: 14px 0 8px; display: block; }
     .swatches, .sizes { display: flex; flex-wrap: wrap; gap: 8px; }
     .swatch {
@@ -178,7 +187,10 @@
     <div class="modal">
       <button class="close-btn" onclick="closeProductModal()">✕</button>
       <div class="modal-grid">
-        <img id="modalImg" class="preview-img" alt="Product" />
+        <div>
+          <img id="modalImg" class="preview-img" alt="Product" />
+          <div id="viewToggle" class="view-toggle"></div>
+        </div>
         <div>
           <h2 id="modalTitle"></h2>
           <div class="price" id="modalPrice" style="margin-top:6px;font-size:1.25rem;"></div>
@@ -253,17 +265,27 @@
   </footer>
 
   <script>
-    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbx-F0pgoh5AKqDxxolhnJllO2IK1xoca9S7_2bHPKkDyijCApMbwAOBIcQXeKz2L9vS/exec";
+    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbziNn2hg_br6OOhwFal0a0yesWKaelpJ3rfc13CZdQDcjVQ1LYoobw3HlpLLFHcQUL2/exec";
 
     const PRODUCTS = [
       {
         id: "hoodie",
-        nameEn: "Oversized Anime Hoodie",
-        nameAr: "هودي انمي اوفر سايز",
+        nameEn: "VEXO Heavy Hoodie",
+        nameAr: "هودي فيكسو تقيل",
         price: 600,
+        oldPrice: 850,
         sizes: ["S", "M", "L", "XL", "XXL"],
         colors: [
-          { nameEn: "Black", nameAr: "أسود", hex: "#18181b", img: "https://placehold.co/600x750/18181b/e5c158?text=WhatsApp Image 2026-12-23 at 12.31.32 AM (1).jpeg" },
+          {
+            nameEn: "Black",
+            nameAr: "أسود",
+            hex: "#18181b",
+            img: "WhatsApp Image 2026-12-23 at 12.31.32 AM (1).jpeg",
+            imgs: [
+              "WhatsApp Image 2026-12-23 at 12.31.32 AM (1).jpeg",
+              "WhatsApp Image 2026-12-23 at 12.31.32 AM.jpeg"
+            ]
+          },
           { nameEn: "Charcoal", nameAr: "رمادي غامق", hex: "#3f3f46", img: "https://placehold.co/600x750/3f3f46/f5f5f7?text=Hoodie+Charcoal" },
           { nameEn: "Sand", nameAr: "رملي", hex: "#c2b280", img: "https://placehold.co/600x750/c2b280/0b0b0d?text=Hoodie+Sand" },
           { nameEn: "Burgundy", nameAr: "عنابي", hex: "#6b1d2f", img: "https://placehold.co/600x750/6b1d2f/f5f5f7?text=Hoodie+Burgundy" }
@@ -287,6 +309,7 @@
     let cart = [];
     let currentProduct = null;
     let selectedColorIdx = 0;
+    let selectedViewIdx = 0;
     let selectedSize = "L";
     let modalQty = 1;
     let promoDiscountRate = 0;
@@ -296,6 +319,11 @@
     function toggleLang() {
       lang = isAr() ? "en" : "ar";
       renderAll();
+    }
+
+    function formatPriceHtml(p) {
+      const oldHtml = p.oldPrice ? `<span class="old-price">${p.oldPrice} EGP</span>` : "";
+      return `${oldHtml}${p.price} EGP`;
     }
 
     function renderAll() {
@@ -343,10 +371,10 @@
 
       document.getElementById("grid").innerHTML = PRODUCTS.map(p => `
         <article class="card" onclick="openProductModal('${p.id}')">
-          <img src="${p.colors[0].img}" alt="${ar ? p.nameAr : p.nameEn}" />
+          <img src="${p.colors[0].img}" alt="${ar ? p.nameAr : p.nameEn}" onerror="this.src='https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO'" />
           <div class="card-body">
             <div>${ar ? p.nameAr : p.nameEn}</div>
-            <div class="price">${p.price} EGP</div>
+            <div class="price">${formatPriceHtml(p)}</div>
           </div>
         </article>
       `).join("");
@@ -358,6 +386,7 @@
     function openProductModal(id) {
       currentProduct = PRODUCTS.find(p => p.id === id);
       selectedColorIdx = 0;
+      selectedViewIdx = 0;
       selectedSize = currentProduct.sizes.includes("L") ? "L" : currentProduct.sizes[0];
       modalQty = 1;
       renderProductModal();
@@ -370,22 +399,44 @@
 
     function renderProductModal() {
       const ar = isAr();
-      const color = currentProduct.colors[selectedColorIdx];
+      const color = currentProduct.colors[selectedColorIdx] || currentProduct.colors[0];
+      const views = Array.isArray(color.imgs) && color.imgs.length ? color.imgs : [color.img];
+      const activeImg = views[selectedViewIdx] || views[0];
+
       document.getElementById("modalTitle").textContent = ar ? currentProduct.nameAr : currentProduct.nameEn;
-      document.getElementById("modalPrice").textContent = `${currentProduct.price} EGP`;
-      document.getElementById("modalImg").src = color.img;
+      document.getElementById("modalPrice").innerHTML = formatPriceHtml(currentProduct);
+
+      const modalImg = document.getElementById("modalImg");
+      modalImg.src = activeImg;
+      modalImg.onerror = () => { modalImg.src = "https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO"; };
+
+      const viewToggle = document.getElementById("viewToggle");
+      if (views.length > 1) {
+        viewToggle.innerHTML = views.map((_, idx) => {
+          const label = idx === 0 ? (ar ? "الوش" : "Front") : (ar ? "الضهر" : "Back");
+          return `<button type="button" class="btn ${idx === selectedViewIdx ? "active" : ""}" onclick="selectView(${idx})">${label}</button>`;
+        }).join("");
+      } else {
+        viewToggle.innerHTML = "";
+      }
+
       document.getElementById("modalQty").textContent = modalQty;
 
       document.getElementById("colorSwatches").innerHTML = currentProduct.colors.map((c, idx) => `
         <button type="button" class="swatch ${idx === selectedColorIdx ? "active" : ""}"
           style="background:${c.hex}" title="${ar ? c.nameAr : c.nameEn}"
-          onclick="selectedColorIdx=${idx};renderProductModal();"></button>
+          onclick="selectedColorIdx=${idx};selectedViewIdx=0;renderProductModal();"></button>
       `).join("");
 
       document.getElementById("sizeOptions").innerHTML = currentProduct.sizes.map(s => `
         <button type="button" class="size-btn ${s === selectedSize ? "active" : ""}"
           onclick="selectedSize='${s}';renderProductModal();">${s}</button>
       `).join("");
+    }
+
+    function selectView(idx) {
+      selectedViewIdx = idx;
+      renderProductModal();
     }
 
     function changeModalQty(delta) {
@@ -516,13 +567,16 @@
       const discount = Math.round(subtotal * promoDiscountRate);
       const total = Math.max(0, subtotal - discount) + shipping;
       const items = cart.map(i => `${i.nameEn} (${i.colorEn}, ${i.size}) x${i.qty}`).join(" | ");
+      const color = cart.map(i => i.colorEn).join(" | ");
+      const size = cart.map(i => i.size).join(" | ");
+      const qty = cart.reduce((s, i) => s + i.qty, 0);
 
       try {
         await fetch(ORDER_WEBHOOK_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId, name, phone, gov, address, landmark, items, subtotal, shipping, total })
+          body: JSON.stringify({ orderId, name, phone, gov, address, landmark, items, color, size, qty, subtotal, shipping, discount, total })
         });
       } catch (err) {
         console.error(err);
@@ -550,3 +604,5 @@
   </script>
 </body>
 </html>
+
+
