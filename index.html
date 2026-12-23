@@ -81,8 +81,6 @@
       font-weight: 500;
       font-size: 0.88em;
     }
-
-    /* Modal & Drawer */
     .backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; align-items: center; justify-content: center;
@@ -102,7 +100,7 @@
     html[dir="rtl"] .close-btn { float: left; }
     .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; clear: both; padding-top: 10px; }
     @media (max-width: 700px) { .modal-grid { grid-template-columns: 1fr; } }
-    .preview-img { width: 100%; height: 320px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+    .preview-img { width: 100%; height: 340px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
     .view-toggle { display: flex; gap: 8px; margin-top: 10px; }
     .label { font-size: 0.85rem; color: var(--muted); margin: 14px 0 8px; display: block; }
     .swatches, .sizes { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -126,7 +124,6 @@
     }
     .qty-box span { min-width: 38px; text-align: center; font-weight: 700; }
     .full-btn { width: 100%; margin-top: 16px; padding: 12px; font-weight: 700; }
-
     .drawer {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; justify-content: flex-end; z-index: 70;
@@ -182,7 +179,6 @@
 
   <main class="grid" id="grid"></main>
 
-  <!-- Product Modal -->
   <div class="backdrop" id="productModal" onclick="if(event.target===this)closeProductModal()">
     <div class="modal">
       <button class="close-btn" onclick="closeProductModal()">✕</button>
@@ -203,23 +199,22 @@
 
           <span class="label" id="qtyLabel">Quantity</span>
           <div class="qty-box">
-            <button onclick="changeModalQty(-1)">-</button>
+            <button type="button" onclick="changeModalQty(-1)">-</button>
             <span id="modalQty">1</span>
-            <button onclick="changeModalQty(1)">+</button>
+            <button type="button" onclick="changeModalQty(1)">+</button>
           </div>
 
-          <button class="btn btn-primary full-btn" id="addToCartBtn" onclick="addConfiguredToCart()">Add to Cart</button>
+          <button type="button" class="btn btn-primary full-btn" id="addToCartBtn" onclick="addConfiguredToCart()">Add to Cart</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Cart & Checkout Drawer -->
   <div class="drawer" id="cartDrawer" onclick="if(event.target===this)closeCart()">
     <div class="drawer-panel">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 id="drawerTitle">Your Order</h2>
-        <button class="close-btn" onclick="closeCart()">✕</button>
+        <button type="button" class="close-btn" onclick="closeCart()">✕</button>
       </div>
 
       <div id="cartList"></div>
@@ -229,7 +224,7 @@
         <div class="summary-row"><span id="shipLabel">Shipping</span><span id="shipVal">0 EGP</span></div>
         <div class="summary-row"><span id="discLabel">Discount</span><span id="discVal">0 EGP</span></div>
         <div class="summary-row summary-total"><span id="totalLabel">Total</span><span id="totalVal">0 EGP</span></div>
-        <button class="btn btn-primary full-btn" id="payBtn" onclick="showCheckoutForm()">Pay / Checkout</button>
+        <button type="button" class="btn btn-primary full-btn" id="payBtn" onclick="showCheckoutForm()">Pay / Checkout</button>
       </div>
 
       <form id="checkoutForm" style="display:none;" onsubmit="submitOrder(event)">
@@ -269,66 +264,99 @@
 
     const PRODUCTS = [
       {
-        id: "hoodie",
-        nameEn: "Oversized Anime Hoodie",
-        nameAr: "هودي انمي",
-        price: 600,
-        oldPrice: 850,
-        sizes: ["S", "M", "L", "XL", "XXL", "XXXL"],
+        id: "sweatpants",
+        nameEn: "Oversized Wide-Leg Sweatpants",
+        nameAr: "بنطلون ميلتون أوفر سايز واسع",
+        price: 650,
+        oldPrice: 950,
+        sizes: ["ONE SIZE"],
         colors: [
           {
             nameEn: "Black",
-            nameAr: "اسود",
+            nameAr: "أسود",
             hex: "#18181b",
-            img: "WhatsApp Image 2026-12-23 at 12.31.32 AM (1).jpeg",
-            imgs: [
-              "WhatsApp Image 2026-12-23 at 12.31.32 AM (1).jpeg",
-              "WhatsApp Image 2026-12-23 at 12.31.32 AM.jpeg"
-            ]
+            imgs: ["255430.png", "255431.png"]
           },
-          { nameEn: "Charcoal", nameAr: "رمادي غامق", hex: "#3f3f46", img: "https://placehold.co/600x750/3f3f46/f5f5f7?text=Hoodie+Charcoal" },
-          { nameEn: "Sand", nameAr: "رملي", hex: "#c2b280", img: "https://placehold.co/600x750/c2b280/0b0b0d?text=Hoodie+Sand" },
-          { nameEn: "Burgundy", nameAr: "عنابي", hex: "#6b1d2f", img: "https://placehold.co/600x750/6b1d2f/f5f5f7?text=Hoodie+Burgundy" }
+          {
+            nameEn: "Grey",
+            nameAr: "رمادي",
+            hex: "#71717a",
+            img: "https://placehold.co/600x750/71717a/f5f5f7?text=Sweatpants+Grey"
+          }
         ]
       },
-      {{
-  id: "pants",
-  nameEn: "Black Oversized Pants",
-  nameAr: "بنطلون أوفر سايز",
-  price: 600,
-  oldPrice: 850,
-  sizes: ["ONE SIZE"],
-  colors: [
-    {
-      nameEn: "Black",
-      nameAr: "أسود",
-      hex: "#18181b",
-      img: "https://placehold.co/600x750/18181b/e5c158?text=Pants+Black"
-    },
-    {
-      nameEn: "Beige",
-      nameAr: "بيج",
-      hex: "#d6c7b2",
-      img: "https://placehold.co/600x750/d6c7b2/0b0b0d?text=Pants+Beige"
-    }
-  ]
-
-      }, 
-                   
-        id: "tee",
-        nameEn: "VEXO Oversized Round Neck",
-        nameAr: "راوند أوفرسايز فيكسو",
-        price: 600,
-         oldPrice: 850,
-        sizes: ["S", "M", "L", "XL", "XXL", "XXXL"],
+      {
+        id: "anime-hoodie",
+        nameEn: "Oversized Anime Hoodie",
+        nameAr: "هودي أنمي أوفر سايز",
+        price: 650,
+        oldPrice: 850,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
         colors: [
-          { nameEn: "Black", nameAr: "أسود", hex: "#18181b", img: "https://placehold.co/600x750/18181b/e5c158?text=Tee+Black" },
-          { nameEn: "Off-White", nameAr: "أوف وايت", hex: "#e5e5e5", img: "https://placehold.co/600x750/e5e5e5/0b0b0d?text=Tee+Off-White" }
+          {
+            nameEn: "Black",
+            nameAr: "أسود",
+            hex: "#18181b",
+            imgs: ["255016.jpg", "255015.jpg"]
+          },
+          {
+            nameEn: "Burgundy",
+            nameAr: "عنابي",
+            hex: "#6b1d2f",
+            imgs: ["255474.png", "255473.png"]
+          },
+          {
+            nameEn: "Grey",
+            nameAr: "رمادي",
+            hex: "#9ca3af",
+            imgs: ["251455.jpg", "251454.jpg"]
+          },
+          {
+            nameEn: "Beige",
+            nameAr: "بيج",
+            hex: "#d6c7b2",
+            img: "https://placehold.co/600x750/d6c7b2/0b0b0d?text=Anime+Hoodie+Beige"
+          }
+        ]
+      },
+      {
+        id: "home-hoodie",
+        nameEn: "Home Print Hoodie",
+        nameAr: "هودي طباعة Home",
+        price: 650,
+        oldPrice: 850,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
+        colors: [
+          {
+            nameEn: "Beige",
+            nameAr: "بيج",
+            hex: "#c9b59c",
+            splitSheet: "255572.jpg"
+          },
+          {
+            nameEn: "Burgundy",
+            nameAr: "عنابي",
+            hex: "#6b1d2f",
+            splitSheet: "255571.jpg"
+          },
+          {
+            nameEn: "Black",
+            nameAr: "أسود",
+            hex: "#18181b",
+            splitSheet: "255497.png"
+          },
+          {
+            nameEn: "White",
+            nameAr: "أبيض",
+            hex: "#f4f4f5",
+            splitSheet: "251557.jpg"
+          }
         ]
       }
     ];
 
     const FIRST_ORDER_KEY = "vexo_first_order_used";
+    const splitCache = new Map();
     let lang = "en";
     let cart = [];
     let currentProduct = null;
@@ -348,6 +376,54 @@
     function formatPriceHtml(p) {
       const oldHtml = p.oldPrice ? `<span class="old-price">${p.oldPrice} EGP</span>` : "";
       return `${oldHtml}${p.price} EGP`;
+    }
+
+    function getColorViews(color) {
+      if (Array.isArray(color.imgs) && color.imgs.length) return color.imgs;
+      if (color.splitSheet) return [color.splitSheet, color.splitSheet];
+      return [color.img || "https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO"];
+    }
+
+    function cropHalfImage(src, side) {
+      const cacheKey = `${src}::${side}`;
+      if (splitCache.has(cacheKey)) return Promise.resolve(splitCache.get(cacheKey));
+
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const halfW = Math.floor(img.width / 2);
+            const canvas = document.createElement("canvas");
+            canvas.width = halfW;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            const sx = side === "right" ? halfW : 0;
+            ctx.drawImage(img, sx, 0, halfW, img.height, 0, 0, halfW, img.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+            splitCache.set(cacheKey, dataUrl);
+            resolve(dataUrl);
+          } catch (_) {
+            resolve(src);
+          }
+        };
+        img.onerror = () => resolve(src);
+        img.src = src;
+      });
+    }
+
+    async function applyImageSource(imgEl, color, viewIdx) {
+      const fallback = "https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO";
+      imgEl.onerror = () => { imgEl.src = fallback; };
+
+      if (color.splitSheet) {
+        const side = viewIdx === 1 ? "right" : "left";
+        imgEl.src = await cropHalfImage(color.splitSheet, side);
+        return;
+      }
+
+      const views = getColorViews(color);
+      imgEl.src = views[viewIdx] || views[0] || fallback;
     }
 
     function renderAll() {
@@ -387,21 +463,27 @@
       document.getElementById("placeOrderBtn").textContent = ar ? "تأكيد الطلب" : "Place Order";
 
       const govSelect = document.getElementById("custGov");
-      govSelect.options[0].text = ar ? "القاهرة (0 ج.م)" : "Cairo (0 EGP)";
-      govSelect.options[1].text = ar ? "الجيزة (0 ج.م)" : "Giza (0 EGP)";
+      govSelect.options[0].text = ar ? "القاهرة (60 ج.م)" : "Cairo (60 EGP)";
+      govSelect.options[1].text = ar ? "الجيزة (60 ج.م)" : "Giza (60 EGP)";
       govSelect.options[2].text = ar ? "الإسكندرية (100 ج.م)" : "Alexandria (100 EGP)";
       govSelect.options[3].text = ar ? "المنصورة (100 ج.م)" : "Mansoura (100 EGP)";
       govSelect.options[4].text = ar ? "باقي المحافظات (100 ج.م)" : "Other Governorates (100 EGP)";
 
-      document.getElementById("grid").innerHTML = PRODUCTS.map(p => `
+      const grid = document.getElementById("grid");
+      grid.innerHTML = PRODUCTS.map((p, i) => `
         <article class="card" onclick="openProductModal('${p.id}')">
-          <img src="${p.colors[0].img}" alt="${ar ? p.nameAr : p.nameEn}" onerror="this.src='https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO'" />
+          <img id="card-img-${i}" alt="${ar ? p.nameAr : p.nameEn}" />
           <div class="card-body">
             <div>${ar ? p.nameAr : p.nameEn}</div>
             <div class="price">${formatPriceHtml(p)}</div>
           </div>
         </article>
       `).join("");
+
+      PRODUCTS.forEach((p, i) => {
+        const el = document.getElementById(`card-img-${i}`);
+        if (el) applyImageSource(el, p.colors[0], 0);
+      });
 
       if (currentProduct) renderProductModal();
       renderCart();
@@ -424,19 +506,17 @@
     function renderProductModal() {
       const ar = isAr();
       const color = currentProduct.colors[selectedColorIdx] || currentProduct.colors[0];
-      const views = Array.isArray(color.imgs) && color.imgs.length ? color.imgs : [color.img];
-      const activeImg = views[selectedViewIdx] || views[0];
+      const views = getColorViews(color);
 
       document.getElementById("modalTitle").textContent = ar ? currentProduct.nameAr : currentProduct.nameEn;
       document.getElementById("modalPrice").innerHTML = formatPriceHtml(currentProduct);
 
       const modalImg = document.getElementById("modalImg");
-      modalImg.src = activeImg;
-      modalImg.onerror = () => { modalImg.src = "https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO"; };
+      applyImageSource(modalImg, color, selectedViewIdx);
 
       const viewToggle = document.getElementById("viewToggle");
       if (views.length > 1) {
-        viewToggle.innerHTML = views.map((_, idx) => {
+        viewToggle.innerHTML = [0, 1].map(idx => {
           const label = idx === 0 ? (ar ? "الوش" : "Front") : (ar ? "الضهر" : "Back");
           return `<button type="button" class="btn ${idx === selectedViewIdx ? "active" : ""}" onclick="selectView(${idx})">${label}</button>`;
         }).join("");
@@ -525,7 +605,7 @@
             </div>
             <div class="price">${item.price * item.qty} EGP</div>
           </div>
-          <button class="btn" onclick="removeItem('${item.key}')">✕</button>
+          <button type="button" class="btn" onclick="removeItem('${item.key}')">✕</button>
         </div>
       `).join("") : `<p style="color:var(--muted);">${ar ? "السلة فارغة" : "Your cart is empty."}</p>`;
 
@@ -628,5 +708,3 @@
   </script>
 </body>
 </html>
-
-
