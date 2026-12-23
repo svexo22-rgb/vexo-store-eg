@@ -147,6 +147,8 @@
       color: var(--muted); font-size: 0.92rem;
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
     }
+    .old-price { color: var(--muted); text-decoration: line-through; font-size: 0.85em; margin-inline-end: 6px; font-weight: 400; }
+
   </style>
 </head>
 <body>
@@ -258,8 +260,10 @@
     const PRODUCTS = [
       {
         id: "hoodie",
-        nameEn: "VEXO Heavy Hoodie",
-        nameAr: "هودي فيكسو تقيل",
+        nameEn: "
+Oversized Anime Hoodie",
+        nameAr: "هودي انمي اوفر سايز",
+                 oldPrice: 850,
         price: 600,
         sizes: ["S", "M", "L", "XL", "XXL"],
         colors: [
@@ -274,6 +278,7 @@
         nameEn: "VEXO Oversized Tee",
         nameAr: "تيشيرت أوفرسايز فيكسو",
         price: 450,
+           oldPrice: 850,
         sizes: ["S", "M", "L", "XL"],
         colors: [
           { nameEn: "Black", nameAr: "أسود", hex: "#18181b", img: "https://placehold.co/600x750/18181b/e5c158?text=Tee+Black" },
@@ -346,7 +351,8 @@
           <img src="${p.colors[0].img}" alt="${ar ? p.nameAr : p.nameEn}" />
           <div class="card-body">
             <div>${ar ? p.nameAr : p.nameEn}</div>
-            <div class="price">${p.price} EGP</div>
+            <div class="price">${p.oldPrice ? `<span class="old-price">${p.oldPrice} EGP</span>` : ""}${p.price} EGP</div>
+
           </div>
         </article>
       `).join("");
@@ -372,7 +378,8 @@
       const ar = isAr();
       const color = currentProduct.colors[selectedColorIdx];
       document.getElementById("modalTitle").textContent = ar ? currentProduct.nameAr : currentProduct.nameEn;
-      document.getElementById("modalPrice").textContent = `${currentProduct.price} EGP`;
+      document.getElementById("modalPrice").innerHTML = `${currentProduct.oldPrice ? `<span class="old-price">${currentProduct.oldPrice} EGP</span>` : ""}${currentProduct.price} EGP`;
+
       document.getElementById("modalImg").src = color.img;
       document.getElementById("modalQty").textContent = modalQty;
 
