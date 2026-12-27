@@ -247,5 +247,513 @@
         </div>
         <div id="promoMsg"></div>
 
-        <button type="submit" class="btn btn-primary full-btn"
+        <button type="submit" class="btn btn-primary full-btn" id="placeOrderBtn">Place Order</button>
+      </form>
+
+      <div id="orderConfirmation"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div id="footerWarranty">1-Year Warranty: Instant replacement for print defects or pilling.</div>
+    <div>Complaints & Inquiries: <strong style="color:var(--text);">01061260225</strong></div>
+  </footer>
+
+  <script>
+    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbziNn2hg_br6OOhwFal0a0yesWKaelpJ3rfc13CZdQDcjVQ1LYoobw3HlpLLFHcQUL2/exec";
+
+    const PRODUCTS = [
+      {
+        id: "sweatpants",
+        nameEn: "Oversized Wide-Leg Sweatpants",
+        nameAr: "بنطلون ميلتون أوفر سايز واسع",
+        price: 600,
+        oldPrice: 800,
+        sizes: ["ONE SIZE"],
+        colors: [
+          {
+            nameEn: "Black",
+            nameAr: "أسود",
+            hex: "#18181b",
+            imgs: ["255430.jpeg", "255431.jpeg"]
+          },
+          {
+            nameEn: "Grey",
+            nameAr: "رمادي",
+            hex: "#71717a",
+            img: "https://placehold.co/600x750/71717a/f5f5f7?text=Sweatpants+Grey"
+          }
+        ]
+      },
+      {
+        id: "anime-hoodie",
+        nameEn: "Oversized Anime Hoodie",
+        nameAr: "هودي أنمي أوفر سايز",
+        price: 600,
+        oldPrice: 800,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
+        colors: [
+          {
+            nameEn: "Black",
+            nameAr: "أسود",
+            hex: "#18181b",
+            imgs: ["255016.jpeg", "255015.jpeg"]
+          },
+          {
+            nameEn: "Burgundy",
+            nameAr: "عنابي",
+            hex: "#6b1d2f",
+            imgs: ["255474.png", "255473.png"]
+          },
+          {
+            nameEn: "Grey",
+            nameAr: "رمادي",
+            hex: "#9ca3af",
+            imgs: ["251455.jpg", "251454.jpg"]
+          },
+          {
+            nameEn: "Beige",
+            nameAr: "بيج",
+            hex: "#d6c7b2",
+            img: "https://placehold.co/600x750/d6c7b2/0b0b0d?text=Anime+Hoodie+Beige"
+          }
+        ]
+      },
+      {
+        id: "home-hoodie",
+        nameEn: "Home Print Hoodie",
+        nameAr: "هودي طباعة Home",
+        price: 600,
+        oldPrice: 800,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
+        colors: [
+          {
+            nameEn: "Beige",
+            nameAr: "بيج",
+            hex: "#c9b59c",
+            splitSheet: "255572.jpg"
+          },
+          {
+            nameEn: "Burgundy",
+            nameAr: "عنابي",
+            hex: "#6b1d2f",
+            splitSheet: "255571.jpg"
+          },
+          {
+            nameEn: "Black",
+            nameAr: "أسود",
+            hex: "#18181b",
+            splitSheet: "255497.png"
+          },
+          {
+            nameEn: "White",
+            nameAr: "أبيض",
+            hex: "#f4f4f5",
+            splitSheet: "251557.jpg"
+          }
+        ]
+      },
+      {
+        id: "mountain-hoodie",
+        nameEn: "Mountain Hoodie",
+        nameAr: "هودي جبل",
+        price: 600,
+        oldPrice: 800,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
+        colors: [
+          {
+            nameEn: "Default",
+            nameAr: "أساسي",
+            hex: "#27272a",
+            imgs: ["255036.jpeg", "255035.jpeg"]
+          }
+        ]
+      },
+      {
+        id: "error-hoodie",
+        nameEn: "Error Hoodie",
+        nameAr: "هودي إيرور",
+        price: 600,
+        oldPrice: 800,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
+        colors: [
+          {
+            nameEn: "Default",
+            nameAr: "أساسي",
+            hex: "#27272a",
+            imgs: ["255039.jpeg", "255038.jpeg"]
+          }
+        ]
+      },
+      {
+        id: "special-design-hoodie",
+        nameEn: "Special Design Hoodie",
+        nameAr: "هودي بتصميم مميز",
+        price: 600,
+        oldPrice: 800,
+        sizes: ["M", "L", "XL", "XXL", "3XL"],
+        colors: [
+          {
+            nameEn: "Default",
+            nameAr: "أساسي",
+            hex: "#27272a",
+            imgs: ["225050.jpeg", "225049.jpeg"]
+          }
+        ]
+      }
+    ];
+
+    const FIRST_ORDER_KEY = "vexo_first_order_used";
+    const splitCache = new Map();
+    let lang = "en";
+    let cart = [];
+    let currentProduct = null;
+    let selectedColorIdx = 0;
+    let selectedViewIdx = 0;
+    let selectedSize = "L";
+    let modalQty = 1;
+    let promoDiscountRate = 0;
+
+    function isAr() { return lang === "ar"; }
+
+    function toggleLang() {
+      lang = isAr() ? "en" : "ar";
+      renderAll();
+    }
+
+    function formatPriceHtml(p) {
+      const oldHtml = p.oldPrice ? `<span class="old-price">${p.oldPrice} EGP</span>` : "";
+      return `${oldHtml}${p.price} EGP`;
+    }
+
+    function getColorViews(color) {
+      if (Array.isArray(color.imgs) && color.imgs.length) return color.imgs;
+      if (color.splitSheet) return [color.splitSheet, color.splitSheet];
+      return [color.img || "https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO"];
+    }
+
+    function cropHalfImage(src, side) {
+      const cacheKey = `${src}::${side}`;
+      if (splitCache.has(cacheKey)) return Promise.resolve(splitCache.get(cacheKey));
+
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const halfW = Math.floor(img.width / 2);
+            const canvas = document.createElement("canvas");
+            canvas.width = halfW;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            const sx = side === "right" ? halfW : 0;
+            ctx.drawImage(img, sx, 0, halfW, img.height, 0, 0, halfW, img.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+            splitCache.set(cacheKey, dataUrl);
+            resolve(dataUrl);
+          } catch (_) {
+            resolve(src);
+          }
+        };
+        img.onerror = () => resolve(src);
+        img.src = src;
+      });
+    }
+
+    async function applyImageSource(imgEl, color, viewIdx) {
+      const fallback = "https://placehold.co/600x750/1d1d24/f5f5f7?text=VEXO";
+      imgEl.onerror = () => { imgEl.src = fallback; };
+
+      if (color.splitSheet) {
+        const side = viewIdx === 1 ? "right" : "left";
+        imgEl.src = await cropHalfImage(color.splitSheet, side);
+        return;
+      }
+
+      const views = getColorViews(color);
+      imgEl.src = views[viewIdx] || views[0] || fallback;
+    }
+
+    function renderAll() {
+      const ar = isAr();
+      document.documentElement.lang = lang;
+      document.documentElement.dir = ar ? "rtl" : "ltr";
+
+      document.getElementById("langBtn").textContent = ar ? "English" : "العربية";
+      document.getElementById("cartLabel").textContent = ar ? "السلة" : "Cart";
+      document.getElementById("heroTitle").textContent = ar ? "متجر فيكسو ستريت وير مصر" : "VEXO Streetwear Egypt";
+      document.getElementById("heroSub").textContent = ar ? "اضغط على أي منتج لاختيار اللون والمقاس والكمية." : "Click any product to choose color, size, and quantity.";
+      document.getElementById("warrantyBanner").textContent = ar
+        ? "ضمان سنة: استبدال فوري لو الطباعة حصل فيها حاجة أو الهودي عمل وبرة."
+        : "1-Year Warranty: Instant replacement if the print is damaged or the hoodie pills.";
+      document.getElementById("footerWarranty").textContent = ar
+        ? "ضمان سنة: استبدال فوري لعيوب الطباعة أو الوبرة."
+        : "1-Year Warranty: Instant replacement for print defects or pilling.";
+
+      document.getElementById("colorLabel").textContent = ar ? "اللون" : "Color";
+      document.getElementById("sizeLabel").textContent = ar ? "المقاس" : "Size";
+      document.getElementById("qtyLabel").textContent = ar ? "الكمية" : "Quantity";
+      document.getElementById("addToCartBtn").textContent = ar ? "إضافة إلى السلة" : "Add to Cart";
+
+      document.getElementById("drawerTitle").textContent = ar ? "طلبك" : "Your Order";
+      document.getElementById("subLabel").textContent = ar ? "قيمة المنتجات" : "Subtotal";
+      document.getElementById("shipLabel").textContent = ar ? "مصاريف الشحن" : "Shipping";
+      document.getElementById("discLabel").textContent = ar ? "الخصم" : "Discount";
+      document.getElementById("totalLabel").textContent = ar ? "الإجمالي" : "Total";
+      document.getElementById("payBtn").textContent = ar ? "ادفع" : "Pay / Checkout";
+      document.getElementById("checkoutTitle").textContent = ar ? "بيانات التوصيل" : "Delivery Details";
+      document.getElementById("custName").placeholder = ar ? "الاسم بالكامل" : "Full Name";
+      document.getElementById("custAddress").placeholder = ar ? "العنوان بالتفصيل" : "Street & Building Address";
+      document.getElementById("custPhone").placeholder = ar ? "رقم الهاتف" : "Phone Number";
+      document.getElementById("custLandmark").placeholder = ar ? "علامة مميزة قريبة من البيت" : "Nearby Landmark";
+      document.getElementById("promoInput").placeholder = ar ? "برومو كود (FIRST20)" : "Promo code (FIRST20)";
+      document.getElementById("applyPromoBtn").textContent = ar ? "تطبيق" : "Apply";
+      document.getElementById("placeOrderBtn").textContent = ar ? "تأكيد الطلب" : "Place Order";
+
+      const govSelect = document.getElementById("custGov");
+      govSelect.options[0].text = ar ? "القاهرة (60 ج.م)" : "Cairo (60 EGP)";
+      govSelect.options[1].text = ar ? "الجيزة (60 ج.م)" : "Giza (60 EGP)";
+      govSelect.options[2].text = ar ? "الإسكندرية (100 ج.م)" : "Alexandria (100 EGP)";
+      govSelect.options[3].text = ar ? "المنصورة (100 ج.م)" : "Mansoura (100 EGP)";
+      govSelect.options[4].text = ar ? "باقي المحافظات (100 ج.م)" : "Other Governorates (100 EGP)";
+
+      const grid = document.getElementById("grid");
+      grid.innerHTML = PRODUCTS.map((p, i) => `
+        <article class="card" onclick="openProductModal('${p.id}')">
+          <img id="card-img-${i}" alt="${ar ? p.nameAr : p.nameEn}" />
+          <div class="card-body">
+            <div>${ar ? p.nameAr : p.nameEn}</div>
+            <div class="price">${formatPriceHtml(p)}</div>
+          </div>
+        </article>
+      `).join("");
+
+      PRODUCTS.forEach((p, i) => {
+        const el = document.getElementById(`card-img-${i}`);
+        if (el) applyImageSource(el, p.colors[0], 0);
+      });
+
+      if (currentProduct) renderProductModal();
+      renderCart();
+    }
+
+    function openProductModal(id) {
+      currentProduct = PRODUCTS.find(p => p.id === id);
+      selectedColorIdx = 0;
+      selectedViewIdx = 0;
+      selectedSize = currentProduct.sizes.includes("L") ? "L" : currentProduct.sizes[0];
+      modalQty = 1;
+      renderProductModal();
+      document.getElementById("productModal").classList.add("open");
+    }
+
+    function closeProductModal() {
+      document.getElementById("productModal").classList.remove("open");
+    }
+
+    function renderProductModal() {
+      const ar = isAr();
+      const color = currentProduct.colors[selectedColorIdx] || currentProduct.colors[0];
+      const views = getColorViews(color);
+
+      document.getElementById("modalTitle").textContent = ar ? currentProduct.nameAr : currentProduct.nameEn;
+      document.getElementById("modalPrice").innerHTML = formatPriceHtml(currentProduct);
+
+      const modalImg = document.getElementById("modalImg");
+      applyImageSource(modalImg, color, selectedViewIdx);
+
+      const viewToggle = document.getElementById("viewToggle");
+      if (views.length > 1) {
+        viewToggle.innerHTML = [0, 1].map(idx => {
+          const label = idx === 0 ? (ar ? "الوش" : "Front") : (ar ? "الضهر" : "Back");
+          return `<button type="button" class="btn ${idx === selectedViewIdx ? "active" : ""}" onclick="selectView(${idx})">${label}</button>`;
+        }).join("");
+      } else {
+        viewToggle.innerHTML = "";
+      }
+
+      document.getElementById("modalQty").textContent = modalQty;
+
+      document.getElementById("colorSwatches").innerHTML = currentProduct.colors.map((c, idx) => `
+        <button type="button" class="swatch ${idx === selectedColorIdx ? "active" : ""}"
+          style="background:${c.hex}" title="${ar ? c.nameAr : c.nameEn}"
+          onclick="selectedColorIdx=${idx};selectedViewIdx=0;renderProductModal();"></button>
+      `).join("");
+
+      document.getElementById("sizeOptions").innerHTML = currentProduct.sizes.map(s => `
+        <button type="button" class="size-btn ${s === selectedSize ? "active" : ""}"
+          onclick="selectedSize='${s}';renderProductModal();">${s}</button>
+      `).join("");
+    }
+
+    function selectView(idx) {
+      selectedViewIdx = idx;
+      renderProductModal();
+    }
+
+    function changeModalQty(delta) {
+      modalQty = Math.max(1, modalQty + delta);
+      document.getElementById("modalQty").textContent = modalQty;
+    }
+
+    function addConfiguredToCart() {
+      const color = currentProduct.colors[selectedColorIdx];
+      const key = `${currentProduct.id}-${color.nameEn}-${selectedSize}`;
+      const existing = cart.find(i => i.key === key);
+      if (existing) existing.qty += modalQty;
+      else {
+        cart.push({
+          key,
+          id: currentProduct.id,
+          nameEn: currentProduct.nameEn,
+          nameAr: currentProduct.nameAr,
+          colorEn: color.nameEn,
+          colorAr: color.nameAr,
+          size: selectedSize,
+          price: currentProduct.price,
+          qty: modalQty
+        });
+      }
+      closeProductModal();
+      renderCart();
+      openCart();
+    }
+
+    function openCart() {
+      document.getElementById("cartDrawer").classList.add("open");
+      renderCart();
+    }
+
+    function closeCart() {
+      document.getElementById("cartDrawer").classList.remove("open");
+    }
+
+    function removeItem(key) {
+      cart = cart.filter(i => i.key !== key);
+      renderCart();
+    }
+
+    function getShippingCost() {
+      if (!cart.length) return 0;
+      const gov = document.getElementById("custGov").value;
+      return (gov === "Cairo" || gov === "Giza") ? 60 : 100;
+    }
+
+    function renderCart() {
+      const ar = isAr();
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartCount").textContent = count;
+
+      document.getElementById("cartList").innerHTML = cart.length ? cart.map(item => `
+        <div class="cart-item">
+          <div>
+            <strong>${ar ? item.nameAr : item.nameEn}</strong>
+            <div style="font-size:0.84rem;color:var(--muted);">
+              ${ar ? item.colorAr : item.colorEn} | ${item.size} | ×${item.qty}
+            </div>
+            <div class="price">${item.price * item.qty} EGP</div>
+          </div>
+          <button type="button" class="btn" onclick="removeItem('${item.key}')">✕</button>
+        </div>
+      `).join("") : `<p style="color:var(--muted);">${ar ? "السلة فارغة" : "Your cart is empty."}</p>`;
+
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const shipping = getShippingCost();
+      const discount = Math.round(subtotal * promoDiscountRate);
+      const total = Math.max(0, subtotal - discount) + shipping;
+
+      document.getElementById("subVal").textContent = `${subtotal} EGP`;
+      document.getElementById("shipVal").textContent = `${shipping} EGP`;
+      document.getElementById("discVal").textContent = `-${discount} EGP`;
+      document.getElementById("totalVal").textContent = `${total} EGP`;
+    }
+
+    function showCheckoutForm() {
+      if (!cart.length) return;
+      document.getElementById("checkoutForm").style.display = "block";
+      document.getElementById("orderConfirmation").innerHTML = "";
+    }
+
+    function applyPromo() {
+      const ar = isAr();
+      const code = document.getElementById("promoInput").value.trim().toUpperCase();
+      const msgEl = document.getElementById("promoMsg");
+
+      if (localStorage.getItem(FIRST_ORDER_KEY) === "1") {
+        promoDiscountRate = 0;
+        msgEl.className = "msg-err";
+        msgEl.textContent = ar ? "هذا الكود لأول طلب فقط." : "This promo code is for first-time orders only.";
+        renderSummary();
+        return;
+      }
+
+      if (code === "FIRST20" || code === "FIRSTORDER20") {
+        promoDiscountRate = 0.20;
+        msgEl.className = "msg-ok";
+        msgEl.textContent = ar ? "تم تطبيق خصم 20% لأول طلب." : "20% first-order discount applied.";
+      } else {
+        promoDiscountRate = 0;
+        msgEl.className = "msg-err";
+        msgEl.textContent = ar ? "كود غير صحيح." : "Invalid promo code.";
+      }
+      renderSummary();
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      if (!cart.length) return;
+      const ar = isAr();
+      const orderId = "VX-" + Math.floor(100000 + Math.random() * 900000);
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const gov = document.getElementById("custGov").value;
+      const address = document.getElementById("custAddress").value.trim();
+      const landmark = document.getElementById("custLandmark").value.trim();
+
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const shipping = getShippingCost();
+      const discount = Math.round(subtotal * promoDiscountRate);
+      const total = Math.max(0, subtotal - discount) + shipping;
+      const items = cart.map(i => `${i.nameEn} (${i.colorEn}, ${i.size}) x${i.qty}`).join(" | ");
+      const color = cart.map(i => i.colorEn).join(" | ");
+      const size = cart.map(i => i.size).join(" | ");
+      const qty = cart.reduce((s, i) => s + i.qty, 0);
+
+      try {
+        await fetch(ORDER_WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, name, phone, gov, address, landmark, items, color, size, qty, subtotal, shipping, discount, total })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+
+      if (promoDiscountRate > 0) localStorage.setItem(FIRST_ORDER_KEY, "1");
+      cart = [];
+      promoDiscountRate = 0;
+      document.getElementById("checkoutForm").reset();
+      document.getElementById("checkoutForm").style.display = "none";
+      document.getElementById("promoMsg").textContent = "";
+      renderCart();
+
+      document.getElementById("orderConfirmation").innerHTML = `
+        <div class="order-box">
+          <strong>${ar ? "تم تسجيل طلبك بنجاح!" : "Order Placed Successfully!"}</strong>
+          <div style="margin-top:6px;">${ar ? "رقم الطلب:" : "Order ID:"} <strong>${orderId}</strong></div>
+          <div>${ar ? "العميل:" : "Customer:"} ${name} (${gov})</div>
+          <div>${ar ? "الإجمالي:" : "Total:"} ${total} EGP</div>
+        </div>
+      `;
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
 
